@@ -30,6 +30,8 @@ PuzzleScript games are one plain-text file. The engine is the
 | `vendor/puzzlescript/` | PuzzleScript's editor and standalone export template, pinned to the upstream commit in `COMMIT`, plus the engine's license. |
 | `scripts/build.mjs` | Inlines the game into the template, the same way the editor's Export button does, and writes `dist/index.html`. Also copies the editor to `dist/editor/`, opened on this game, with its Share button turned into Submit. |
 | `scripts/update-engine.mjs` | Re-pins the vendored PuzzleScript to a newer upstream commit. |
+| `site/` | Copied into the build: the written description for AI agents and search engines, `robots.txt`, the sitemap and the social card. |
+| `netlify/edge-functions/` | Serves that description at `/` to a client that asks for Markdown. |
 | `test/` | Checks that the build is complete and embeds the game exactly. `npm test`. |
 | `archive/` | Earlier community versions, kept for the record. Not built. |
 

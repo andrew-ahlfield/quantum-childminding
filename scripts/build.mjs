@@ -4,6 +4,8 @@
 //                (src/js/buildStandalone.js upstream), with the page chrome restyled.
 //   editor/      PuzzleScript's own editor, opened on this game, whose Share button
 //                becomes Submit: it copies the edited game and opens it on GitHub.
+//   site/*       copied as they are: the written description for AI agents (index.md, also
+//                served as llms.txt), robots.txt, the sitemap and the social card.
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,6 +21,9 @@ export const ENGINE_LICENSE = join(vendor, "LICENSE");
 export const FONT = join(vendor, "src", "js", "font.js");
 export const EDITOR = join(vendor, "src", "editor.html");
 
+export const SITE_FILES = join(root, "site");
+
+export const SITE = "https://quantum-childminding.netlify.app";
 export const REPO = "https://github.com/andrew-ahlfield/quantum-childminding";
 export const EDIT_ON_GITHUB = `${REPO}/edit/dev/game/quantum-childminding.txt`;
 export const EDITOR_PAGE = "editor/editor.html?demo=quantum-childminding";
@@ -30,6 +35,40 @@ function escapeHtml(s) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+// What search engines and link previews show. The makers come from the game's own author line,
+// so a new name there is credited here too.
+function pageHead(title, author) {
+  const description =
+    "A free browser puzzle game about a girl who could be anywhere until the nanny looks at her. " +
+    `By ${author}.`;
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    name: title,
+    description,
+    url: `${SITE}/`,
+    image: `${SITE}/og.png`,
+    genre: "Puzzle",
+    gamePlatform: "Web browser",
+    license: "https://opensource.org/license/mit",
+    creator: author.split(/,\s*|\s*&\s*/).filter(Boolean).map((name) => ({ "@type": "Person", name })),
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    codeRepository: REPO,
+  };
+  const text = escapeHtml(description);
+  return `<title>${escapeHtml(title)}: A Free PuzzleScript Puzzle Game</title>
+<meta name="description" content="${text}">
+<link rel="canonical" href="${SITE}/">
+<link rel="alternate" type="text/markdown" href="${SITE}/index.md">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${text}">
+<meta property="og:url" content="${SITE}/">
+<meta property="og:image" content="${SITE}/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
 // Plain functions as replacements, so "$" in the inserted text is never read as a
@@ -120,6 +159,8 @@ export function buildHtml(source, { template, engineLicense, favicon, font }) {
   const title = meta.title ?? "PuzzleScript Game";
 
   let html = template;
+  html = sub(html, /<meta name="description"[^>]*>\s*/, "");
+  html = sub(html, /<title>__GAMETITLE__<\/title>/, pageHead(title, meta.author ?? ""));
   html = sub(html, /___BGCOLOR___/g, meta.background_color ?? "black");
   html = sub(html, /___TEXTCOLOR___/g, meta.text_color ?? "white");
   html = sub(html, /__GAMETITLE__/g, escapeHtml(title));
@@ -222,6 +263,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     font: loadFont(readFileSync(FONT, "utf8")),
   });
   mkdirSync(dist, { recursive: true });
+  cpSync(SITE_FILES, dist, { recursive: true });
+  cpSync(join(SITE_FILES, "index.md"), join(dist, "llms.txt"));
   writeFileSync(join(dist, "index.html"), html);
 
   const editor = join(dist, "editor");
