@@ -5,6 +5,7 @@ import {
   EDITOR, EDITOR_PAGE, EDIT_ON_GITHUB, ENGINE_LICENSE, FAVICON, FONT, GAME, TEMPLATE,
   buildEditorHtml, buildHtml as build, loadFont, pixelText, readPrelude,
 } from "../scripts/build.mjs";
+import { wantsMarkdown } from "../netlify/edge-functions/markdown.js";
 
 const parts = {
   template: readFileSync(TEMPLATE, "utf8"),
@@ -77,4 +78,21 @@ test("the page carries the escape toast, hidden until she gets out", () => {
   assert.match(html, /<div id="escapeToast" class="toast" role="status" aria-live="polite" hidden>/);
   assert.match(html, /Z to undo, R to restart/);
   assert.match(source, /late \[Girl Escape\] -> \[EscapedChild\]/);
+});
+
+test("the page head describes the game and credits every author", () => {
+  const head = buildHtml(source).split("</head>")[0];
+  assert.match(head, /<title>Quantum Childminding: A Free PuzzleScript Puzzle Game<\/title>/);
+  assert.equal(head.match(/<meta name="description"/g).length, 1);
+  const data = JSON.parse(head.match(/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.deepEqual(data.creator.map((c) => c.name), ["Mark Richardson", "Nils Jung", "Andrew Ahlfield", "higherkey"]);
+  const written = readFileSync(new URL("../site/index.md", import.meta.url), "utf8");
+  for (const c of data.creator) assert.ok(written.includes(c.name), `${c.name} is credited in index.md`);
+});
+
+test("Markdown is served only to a client that asks for it by name", () => {
+  assert.equal(wantsMarkdown("text/markdown"), true);
+  assert.equal(wantsMarkdown("text/html,application/xhtml+xml,*/*;q=0.8"), false);
+  assert.equal(wantsMarkdown("*/*"), false);
+  assert.equal(wantsMarkdown(null), false);
 });
