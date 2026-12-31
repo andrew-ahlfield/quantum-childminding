@@ -4,3 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Keep the dev copy out of search engines. This applies to branch deploys only;
+# production builds with the command under [build] and is not affected. Change the
+# build command there and here together.
+[context.branch-deploy]
+  command = """npm test && npm run build && printf '\\n/*\\n  X-Robots-Tag: noindex\\n' >> dist/_headers"""
