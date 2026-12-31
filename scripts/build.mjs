@@ -5,7 +5,8 @@
 //   editor/      PuzzleScript's own editor, opened on this game, whose Share button
 //                becomes Submit: it copies the edited game and opens it on GitHub.
 //   site/*       copied as they are: the written description for AI agents (index.md, also
-//                served as llms.txt), robots.txt, the sitemap and the social card.
+//                served as llms.txt), robots.txt, the sitemap, the social card, and Google Search
+//                Console's proof of ownership (google*.html; deleting it ends the access).
 
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
